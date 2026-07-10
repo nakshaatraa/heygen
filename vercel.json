@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/hg/:path*",
+      "destination": "https://api.heygen.com/:path*"
+    },
+    {
+      "source": "/gm/:path*",
+      "destination": "https://generativelanguage.googleapis.com/:path*"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# Vercel files
+.vercel
+
+# Node files
+node_modules/
+package-lock.json
+
+# Local env/debug/test files
+.env
+*.log
