@@ -1,9 +1,12 @@
 # 🎬 Prompt Desk — HeyGen JSON Prompt Studio
 
-[![Vercel Deployment](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel&style=for-the-badge)](https://vercel.com/)
+[![Live Demo](https://img.shields.io/badge/🚀%20Live%20Demo-prompt--desk--studio.vercel.app-brightgreen?style=for-the-badge)](https://prompt-desk-studio.vercel.app/)
+[![Vercel Deployment](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel&style=for-the-badge)](https://prompt-desk-studio.vercel.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![API: Gemini](https://img.shields.io/badge/API-Gemini%203.5%20Flash-blue?logo=google&style=for-the-badge)](https://ai.google.dev/)
 [![API: HeyGen](https://img.shields.io/badge/API-HeyGen%20v2-purple?logo=databricks&style=for-the-badge)](https://docs.heygen.com/)
+
+> **🌐 Try it live → [prompt-desk-studio.vercel.app](https://prompt-desk-studio.vercel.app/)**
 
 **Prompt Desk** is an elegant, client-ready studio interface designed to draft, refine, and generate production-ready video prompts for **HeyGen**. By combining the power of Google's **Gemini 3.5 Flash** with the **HeyGen v2 API**, Prompt Desk transforms raw scripts into perfectly structured, fully-validated JSON payloads for immediate video generation.
 
