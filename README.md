@@ -1,106 +1,106 @@
 # 🎬 Prompt Desk — HeyGen JSON Prompt Studio
 
-[![Vercel Deployment](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)](https://vercel.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![API: Gemini](https://img.shields.io/badge/API-Gemini%203.5%20Flash-blue)](https://ai.google.dev/)
-[![API: HeyGen](https://img.shields.io/badge/API-HeyGen%20v2-purple)](https://docs.heygen.com/)
+[![Vercel Deployment](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel&style=for-the-badge)](https://vercel.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![API: Gemini](https://img.shields.io/badge/API-Gemini%203.5%20Flash-blue?logo=google&style=for-the-badge)](https://ai.google.dev/)
+[![API: HeyGen](https://img.shields.io/badge/API-HeyGen%20v2-purple?logo=databricks&style=for-the-badge)](https://docs.heygen.com/)
 
-**Prompt Desk** is a professional, client-ready studio interface for generating, validating, and auditing HeyGen video prompts. It bridges the gap between raw scripts and production-ready text-to-speech avatar videos by combining Google's Gemini AI capabilities with the HeyGen API.
+**Prompt Desk** is an elegant, client-ready studio interface designed to draft, refine, and generate production-ready video prompts for **HeyGen**. By combining the power of Google's **Gemini 3.5 Flash** with the **HeyGen v2 API**, Prompt Desk transforms raw scripts into perfectly structured, fully-validated JSON payloads for immediate video generation.
+
+---
+
+## 📸 Architecture & Data Flow
+
+Prompt Desk operates entirely in the browser, using a local or edge proxy to bypass CORS restrictions. The following diagram illustrates how your script is transformed into a rendered video:
+
+```mermaid
+graph TD
+    A[Raw Script / Notes] -->|Speech Polish / Verbatim Mode| B(Google Gemini 3.5 Flash)
+    C[Cast & Stage Configuration] --> B
+    B -->|AI Generation & Auto-Clamping| D[Validated HeyGen JSON Payload]
+    D -->|Full Schema Validation & Fixes| E[Prompt Desk Studio Editor]
+    E -->|Local Proxy / Vercel Edge Rewrites| F(HeyGen v2 API Server)
+    F -->|Real-time Rendering & Status Polling| G[Finished MP4 Video Player]
+    
+    style B fill:#1A73E8,stroke:#fff,stroke-width:2px,color:#fff
+    style D fill:#34A853,stroke:#fff,stroke-width:2px,color:#fff
+    style F fill:#7B2CBF,stroke:#fff,stroke-width:2px,color:#fff
+    style G fill:#E0392E,stroke:#fff,stroke-width:2px,color:#fff
+```
 
 ---
 
 ## ✨ Key Features
 
 ### 1. 🎛️ Teleprompter & Script Engine
-* **Polish for Speech**: Rewrites complex text for natural speech rhythm (adds pauses, contractions, cleans up filler words).
-* **Word-for-Word Mode**: Lock script text client-side so it remains unchanged, using Gemini purely for delivery direction.
-* **Length Budgeting**: Instantly fits scripts into character/word limits (e.g., HeyGen's 210-character free tier limit) with AI-powered condensing.
+* **Polish for Speech**: AI-driven re-writing that optimizes complex sentences for natural verbal delivery, adds smart pacing punctuation (commas/periods), and strips out filler words.
+* **Word-for-Word Mode**: Lock script text client-side so it remains completely unchanged, utilizing Gemini purely for background color palettes and avatar speed/emotion direction.
+* **Length Budgeting**: Automatically condenses script length to fit specific constraints (such as HeyGen's 210-character free-tier limit) using a two-pass AI optimizer.
 
 ### 2. 🎭 Cast & Stage Customization
-* **Real-time Casting**: Retrieves your personal avatars, talking photos, and voices directly from your HeyGen account.
-* **Custom Styling**: Control camera framing (Normal, Close-up, Circle crop), video dimensions (Landscape, Reels/Shorts, Square), and background colors.
-* **Open Placeholders**: Use fallback placeholders (`YOUR_AVATAR_ID` and `YOUR_VOICE_ID`) to generate valid prompts even without a HeyGen API key.
+* **Real-time Casting List**: Securely fetches your personal avatars, talking photos, and voices directly from your HeyGen account.
+* **Casting Previews**: View your avatar's profile image and listen to sample voice tracks before initiating a render.
+* **Smart Placeholders**: Generate and copy clean prompt JSONs using placeholder IDs (`YOUR_AVATAR_ID` and `YOUR_VOICE_ID`) without needing a HeyGen API key.
+* **Layout Controls**: Customize camera framing (Normal, Close-up, Circle crop), output dimensions (16:9 Landscape, 9:16 Shorts/Reels, 1:1 Square), and background colors.
 
-### 3. 🛡️ Quality Control (Agency Rubric)
-Audit scripts before rendering using a rigorous **10-point content agency rubric**:
-1. **Hook & Retention** (15%) — First 5 seconds impact & viewer engagement.
-2. **Clarity & Readability** (15%) — Written for the ear; active voice.
-3. **Grammar & Language** (10%) — Flow and phrasing accuracy.
-4. **Structure & Flow** (10%) — Transitions and scene splits.
-5. **Tone & Brand Voice** (10%) — Alignment with style guides.
-6. **Audience Fit** (10%) — Cultural references and vocabulary.
-7. **Accuracy & Claims** (10%) — Factual checking and hyperbole flags.
-8. **Message & CTA** (5%) — Single call to action effectiveness.
-9. **Compliance & Sensitivity** (10%) — Discriminatory checks & legal risk.
-10. **TTS Readiness** (5%) — Readability check for AI voice synthesizers.
-
-> [!NOTE]
-> The QC Gate is a **hard gate**: any critical compliance or factual issue triggers an automatic rejection regardless of the overall score.
+### 3. ⚙️ Bulletproof Schema Validator
+* **Auto-Clamping**: Restricts speech rates, pitch, and lengths according to exact API rules.
+* **Color Correction**: Converts invalid background inputs to consistent CSS hex codes.
+* **Pacing Splits**: Automatically splits scripts that exceed maximum scene duration limits into sequential, seamless scenes.
 
 ---
 
 ## 🛠️ Technology Stack
 
-* **Frontend**: Vanilla HTML5, CSS3, and ES6 Javascript. Responsive grid design with studio-inspired aesthetics.
+* **Frontend**: Pure Vanilla HTML5, CSS3 (featuring HSL variables, smooth transitions, and premium dark/light accents), and ES6 Javascript. **Zero heavy framework overhead.**
 * **AI Engine**: Google Gemini API (`gemini-3.5-flash` stable model).
 * **Video Generation**: HeyGen API v2.
-* **Local Proxy Server**: Lightweight Python http server routing requests to bypass CORS without external middleware dependencies.
+* **Local Proxy Server**: Standard-library Python HTTP server to handle local routing and prevent CORS blocking.
 * **Production Proxy**: High-performance Vercel Edge Rewrites.
 
 ---
 
 ## 🚀 Getting Started
 
-### Local Setup
+### Local Development
 
-To run Prompt Desk locally:
-
-1. Clone the repository:
+1. **Clone the repository**:
    ```bash
-   git clone https://github.com/nakshaatraa/heygen.git
-   cd heygen
+   git clone https://github.com/nakshaatraa/prompt-desk.git
+   cd prompt-desk
    ```
-2. Start the local server:
+
+2. **Start the local proxy server**:
    ```bash
    python server.py
    ```
-3. Open your browser and navigate to `http://127.0.0.1:8787`.
+   *The server will boot on `http://127.0.0.1:8787` and automatically launch your default web browser.*
 
-### Running Verification Tests
+3. **Verify the logic test suite**:
+   Verify core generator and validation logic by running the test assertions:
+   ```bash
+   node check.js
+   ```
 
-Run the client-side validation logic test suite:
+---
+
+## 🌐 Deploying to Vercel
+
+Prompt Desk is fully optimized for one-click Vercel deployments. It maps path proxies using edge rewrite rules in [vercel.json](file:///c:/Users/Nakshatra/Downloads/HEYGEN/vercel.json):
+* `/hg/*` ➡️ `https://api.heygen.com/*`
+* `/gm/*` ➡️ `https://generativelanguage.googleapis.com/*`
+
+This removes the requirement for standard Node/Python backend servers in production, resulting in **zero cold-starts** and **optimal response speeds**.
+
+### Deployment Command:
 ```bash
-node check.js
+npx vercel --prod
 ```
 
 ---
 
-## 🌐 Deployment to Vercel
-
-Prompt Desk is fully optimized for Vercel deployment. 
-
-The deployment uses edge routing rewrites in `vercel.json` to proxy API calls directly:
-* `/hg/*` ➡️ `https://api.heygen.com/*`
-* `/gm/*` ➡️ `https://generativelanguage.googleapis.com/*`
-
-This removes the need for a running backend node/python server on Vercel, ensuring fast performance, zero cold starts, and secure CORS-compliant proxying.
-
-### Deploying Steps
-1. Log in to Vercel:
-   ```bash
-   npx vercel login
-   ```
-2. Deploy the project:
-   ```bash
-   npx vercel --prod
-   ```
-
-Alternatively, you can link the GitHub repository directly inside the [Vercel Web Dashboard](https://vercel.com/) for automatic CI/CD on every push.
-
----
-
-## 🔒 Security
-Your Gemini and HeyGen API keys are saved locally in your browser's `localStorage` and are sent directly to the respective official APIs (Google Gemini and HeyGen) through the local server or Vercel Edge Proxy. They are never recorded, logged, or shared with third parties.
+## 🔒 Security First
+Your Gemini and HeyGen API keys are saved locally in your browser's `localStorage` and are sent directly to the official Google Gemini and HeyGen API endpoints. Keys are never transmitted to, saved on, or logged by any third-party servers.
 
 ---
 

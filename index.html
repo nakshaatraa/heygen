@@ -93,35 +93,6 @@
   #player{display:none;width:100%;border-radius:8px;border:1px solid var(--line);margin-top:14px;background:#000}
   #videoLink{display:none;margin-top:10px}
 
-  /* QC bay */
-  .qc-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:18px;padding:14px 16px;background:#FBFBFA;border:1px solid var(--line);border-radius:7px}
-  .qc-score{font:800 42px/1 var(--sans);letter-spacing:-.03em}
-  .qc-score small{font:600 13px var(--mono);color:var(--ink-2)}
-  .verdict{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:6px 13px;border-radius:999px;border:1.5px solid;flex:none}
-  .verdict.pass{color:var(--ok);border-color:var(--ok)}
-  .verdict.revise{color:var(--fixc);border-color:var(--fixc)}
-  .verdict.fail{color:var(--tally);border-color:var(--tally)}
-  .qc-summary{flex:1;min-width:240px;font:400 13px/1.55 var(--sans);color:var(--ink-2)}
-  .qc-param{border-bottom:1px solid var(--line);padding:12px 0}
-  .qc-param:last-child{border-bottom:0}
-  .qc-row{display:flex;align-items:center;gap:12px}
-  .qc-row b{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;flex:0 0 200px}
-  .qc-row .n{font:600 12px var(--mono);flex:0 0 3ch;text-align:right}
-  .qc-bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-  .qc-bar i{display:block;height:100%;border-radius:3px}
-  .qc-note{font:400 11.5px/1.5 var(--mono);color:var(--ink-2);margin:5px 0 0 212px}
-  .qc-issue{display:flex;gap:10px;font:400 12px/1.65 var(--mono);margin:8px 0 0 212px}
-  .qc-issue q{color:var(--ink-2);font-style:italic;quotes:"“" "”"}
-  .qc-issue .fx{color:var(--ok)}
-  .sev{font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid;flex:none;align-self:flex-start;margin-top:3px}
-  .sev.critical{color:var(--tally);border-color:var(--tally)}
-  .sev.major{color:var(--fixc);border-color:var(--fixc)}
-  .sev.minor{color:var(--ink-2);border-color:var(--line)}
-  #qcTop{margin-top:14px;background:#FBFBFA;border:1px solid var(--line);border-radius:7px;padding:12px 14px}
-  #qcTop:empty{display:none}
-  #qcTop .rep{white-space:normal}
-  @media(max-width:720px){.qc-row{flex-wrap:wrap}.qc-row b{flex-basis:100%}.qc-note,.qc-issue{margin-left:0}}
-
   footer{max-width:1160px;margin:0 auto;padding:0 20px 40px;font:400 11px/1.6 var(--mono);color:var(--ink-2)}
 </style>
 </head>
@@ -276,50 +247,7 @@
     </div>
   </div>
 
-  <section aria-labelledby="s5">
-    <div class="eyebrow" id="s5">Scene 05 · Quality control — agency QC gate</div>
-    <p class="hint" style="margin:-8px 0 12px">Runs the script through a 10-point agency rubric with Gemini: hook, clarity, grammar, structure, tone, audience fit, factual claims, CTA, compliance, and TTS readiness. Verdict is a hard gate — one critical issue rejects the script no matter the score.</p>
-    <div class="row3">
-      <div>
-        <label for="qcSource">What to check</label>
-        <select id="qcSource">
-          <option value="script">Raw script — Scene 01</option>
-          <option value="json">Generated prompt, spoken text — Scene 03</option>
-        </select>
-      </div>
-      <div>
-        <label for="qcType">Content type</label>
-        <select id="qcType">
-          <option>Educational / explainer</option>
-          <option>Marketing / promo</option>
-          <option>Corporate communication</option>
-          <option>Social short — Reels / Shorts</option>
-          <option>Training / onboarding</option>
-        </select>
-      </div>
-      <div>
-        <label for="qcAudience">Target audience — optional</label>
-        <input type="text" id="qcAudience" placeholder="e.g. first-year business students, India">
-      </div>
-    </div>
-    <label for="qcGuide">Brand &amp; style guidelines — optional</label>
-    <textarea id="qcGuide" rows="2" placeholder="House rules the script must follow, e.g. always say “MS Excel”, no slang, British English, never promise results…"></textarea>
-    <div class="actions">
-      <button class="btn" id="btnQC" type="button"><span class="dot"></span>Run quality check</button>
-      <button class="btn btn-sm" id="btnQCReport" type="button" style="display:none">Copy QC report</button>
-      <button class="btn btn-sm" id="btnQCPdf" type="button" style="display:none">Download PDF</button>
-    </div>
-    <div class="status" id="qcStatus"></div>
-    <div id="qcResults" style="display:none">
-      <div class="qc-head">
-        <div class="qc-score" id="qcScore"></div>
-        <span class="verdict" id="qcVerdictBadge"></span>
-        <p class="qc-summary" id="qcSummary"></p>
-      </div>
-      <div id="qcParams"></div>
-      <div id="qcTop" role="status"></div>
-    </div>
-  </section>
+
 </main>
 
 <footer>Local tool · API keys never leave your browser except to Google and HeyGen via the local proxy on 127.0.0.1 · finished video links expire after 7 days</footer>

@@ -1,6 +1,6 @@
 // Self-check for the pure logic in app.js. Run: node check.js
 const assert = require("assert");
-const { sanitizeSpoken, splitLongScene, splitScript, buildPayload, validateAndFix, LIMITS, QC_PARAMS, qcOverall, qcVerdict } = require("./app.js");
+const { sanitizeSpoken, splitLongScene, splitScript, buildPayload, validateAndFix, LIMITS, EMOTIONS } = require("./app.js");
 
 // word-for-word: splitScript never adds, drops, or reorders a single word
 const para = w => `${w} `.repeat(4).trim() + ".";  // ~200 char paragraph
@@ -69,17 +69,6 @@ const em = validateAndFix(
   { voiceEmotion: new Map([["v1", false]]) });
 assert.ok(!("emotion" in em.payload.video_inputs[0].voice));
 
-// QC gate: weights sum to 100, weighted overall, verdict rules
-assert.strictEqual(QC_PARAMS.reduce((n, p) => n + p.weight, 0), 100, "QC weights must sum to 100");
-assert.strictEqual(qcOverall(QC_PARAMS.map(p => ({ id: p.id, score: 100 }))), 100);
-assert.strictEqual(qcOverall(QC_PARAMS.map(p => ({ id: p.id, score: 500 }))), 100, "scores clamp to 100");
-assert.strictEqual(qcOverall([{ id: "hook", score: 100 }]), 15, "missing parameters score 0");
-assert.strictEqual(qcOverall([{ id: "nonsense", score: 100 }]), 0, "unknown ids ignored");
-assert.strictEqual(qcVerdict(100, []).cls, "pass");
-assert.strictEqual(qcVerdict(100, [{ severity: "critical" }]).cls, "fail", "any critical rejects regardless of score");
-assert.strictEqual(qcVerdict(95, [{ severity: "major" }]).cls, "revise", "any major forces revision");
-assert.strictEqual(qcVerdict(84, []).cls, "revise");
-assert.strictEqual(qcVerdict(85, [{ severity: "minor" }]).cls, "pass", "minors alone don't block");
-assert.strictEqual(qcVerdict(59, []).cls, "fail");
+
 
 console.log("all checks passed");

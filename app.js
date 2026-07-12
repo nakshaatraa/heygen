@@ -250,43 +250,8 @@ function validateAndFix(payload, ctx) {
   return { payload: p, report: rep, errors };
 }
 
-// ---------- Quality control: agency rubric ----------
-// The 10 parameters a content agency QC gate actually checks, weighted by how
-// often each one gets a script bounced by a client. Weights sum to 100.
-const QC_PARAMS = [
-  { id: "hook",       name: "Hook & retention",          weight: 15, desc: "Does the opening grab attention in the first ~5 seconds of speech? Is there a reason to keep watching through the middle? Does it end strong instead of trailing off?" },
-  { id: "clarity",    name: "Clarity & readability",     weight: 15, desc: "Written for the ear: short sentences, active voice, one idea per sentence, jargon explained or removed, easy to follow on FIRST listen with no ability to re-read." },
-  { id: "grammar",    name: "Grammar & language",        weight: 10, desc: "Grammar, spelling, punctuation, tense consistency, subject-verb agreement, wrong or awkward word choices, unidiomatic phrasing." },
-  { id: "structure",  name: "Structure & flow",          weight: 10, desc: "Logical progression, smooth transitions between ideas, no abrupt jumps, no repetition or padding, appropriate scene/paragraph lengths." },
-  { id: "tone",       name: "Tone & brand voice",        weight: 10, desc: "Tone is consistent throughout and matches the content type and any brand/style guidelines given. No jarring register shifts." },
-  { id: "audience",   name: "Audience fit",              weight: 10, desc: "Vocabulary, examples, assumed knowledge and cultural references match the stated target audience." },
-  { id: "accuracy",   name: "Factual accuracy & claims", weight: 10, desc: "Flag statements that are wrong, outdated, exaggerated, unverifiable, or that need a source or disclaimer: statistics, superlatives, guarantees, competitor claims." },
-  { id: "cta",        name: "Message & CTA",             weight:  5, desc: "One clear core message. A specific takeaway or call to action. No competing asks." },
-  { id: "compliance", name: "Compliance & sensitivity",  weight: 10, desc: "No defamatory, discriminatory, or culturally insensitive language. No third-party brand/copyright risk. Medical, financial or legal claims carry proper caution. Platform-safe." },
-  { id: "delivery",   name: "TTS & delivery readiness",  weight:  5, desc: "Reads well for an AI-avatar text-to-speech voice: numbers, dates, symbols and abbreviations written the way they should be spoken; no tongue-twisters; no stage directions, markdown or emoji leaking into narration." },
-];
-
-// Weighted 0-100 overall from Gemini's per-parameter scores. Missing params score 0.
-function qcOverall(params) {
-  params = Array.isArray(params) ? params : [];
-  let total = 0;
-  QC_PARAMS.forEach(p => {
-    const r = params.find(x => x && x.id === p.id);
-    total += p.weight * clamp(r && r.score, 0, 100, 0);
-  });
-  return Math.round(total / 100);
-}
-
-// Hard agency gate: any critical issue rejects regardless of score.
-function qcVerdict(overall, issues) {
-  issues = Array.isArray(issues) ? issues : [];
-  if (overall < 60 || issues.some(i => i && i.severity === "critical")) return { label: "Rejected — do not produce", cls: "fail" };
-  if (overall < 85 || issues.some(i => i && i.severity === "major")) return { label: "Needs revision", cls: "revise" };
-  return { label: "Approved for production", cls: "pass" };
-}
-
 if (typeof module !== "undefined") {
-  module.exports = { sanitizeSpoken, splitLongScene, splitScript, buildPayload, validateAndFix, LIMITS, EMOTIONS, QC_PARAMS, qcOverall, qcVerdict };
+  module.exports = { sanitizeSpoken, splitLongScene, splitScript, buildPayload, validateAndFix, LIMITS, EMOTIONS };
 }
 
 // ---------- UI (browser only) ----------
@@ -305,7 +270,7 @@ So, guys, take advantage of this data analysis facility in Excel and make your w
   let pollTimer = null, tcTimer = null, t0 = 0;
 
   // ----- persistence -----
-  const PERSIST = ["gemKey", "gemModel", "hgKey", "avSel", "voSel", "styleSel", "dimSel", "bgOverride", "fidelitySel", "budget", "budgetUnit", "qcSource", "qcType", "qcAudience", "qcGuide"];
+  const PERSIST = ["gemKey", "gemModel", "hgKey", "avSel", "voSel", "styleSel", "dimSel", "bgOverride", "fidelitySel", "budget", "budgetUnit"];
   function saveState() { PERSIST.forEach(id => { try { localStorage.setItem("pd_" + id, $(id).value); } catch (e) {} }); }
   function loadState() {
     PERSIST.forEach(id => { const v = localStorage.getItem("pd_" + id); if (v) $(id).value = v; });
@@ -582,222 +547,7 @@ So, guys, take advantage of this data analysis facility in Excel and make your w
     pollTimer = setInterval(step, 5000);
   }
 
-  // ----- quality control -----
-  const QC_PROMPT = `You are the Head of Quality at a professional video-content agency. You run the final QC gate before scripts go to production, and your name is on every approval. Audit the submitted script against the agency rubric.
 
-SCORING — score every rubric parameter 0-100:
-- 90-100 broadcast-ready, 75-89 minor polish needed, 60-74 needs a revision pass, below 60 fails that parameter.
-- Score strictly. A parameter with an unresolved factual or compliance problem cannot score above 60.
-
-ISSUES — for every real problem found, report:
-- severity "critical": blocks release — factual errors, legal or compliance risk, offensive or discriminatory content, misleading claims.
-- severity "major": must fix before the client sees it — confusing passages, weak or missing hook, tone breaks, grammar a client would notice, missing CTA.
-- severity "minor": polish — wording, rhythm, small redundancies.
-Quote the exact excerpt from the script for each issue (shorten with … if long) and give a concrete fix — rewrite the line where possible instead of describing the problem.
-A parameter that is genuinely clean gets an empty issues array. Do NOT invent problems to look thorough.
-
-Report every parameter in the rubric exactly once, using its exact id. Also write a 2-3 sentence executive summary a producer can read in ten seconds, and list the 3 highest-impact fixes overall. Output only JSON matching the response schema.`;
-
-  const QC_SCHEMA = {
-    type: "OBJECT",
-    properties: {
-      summary: { type: "STRING", description: "2-3 sentence executive summary of overall script quality" },
-      parameters: {
-        type: "ARRAY",
-        items: {
-          type: "OBJECT",
-          properties: {
-            id: { type: "STRING", description: "Exact rubric parameter id" },
-            score: { type: "NUMBER", description: "0-100" },
-            note: { type: "STRING", description: "One-line assessment of this parameter" },
-            issues: {
-              type: "ARRAY",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  severity: { type: "STRING", description: "critical, major, or minor" },
-                  excerpt: { type: "STRING", description: "Exact short quote from the script" },
-                  issue: { type: "STRING", description: "What is wrong" },
-                  fix: { type: "STRING", description: "Concrete rewrite or action" }
-                },
-                required: ["severity", "issue", "fix"]
-              }
-            }
-          },
-          required: ["id", "score", "note", "issues"]
-        }
-      },
-      top_fixes: { type: "ARRAY", items: { type: "STRING" }, description: "The 3 highest-impact fixes across the whole script" }
-    },
-    required: ["summary", "parameters", "top_fixes"]
-  };
-
-  let lastQC = null;
-
-  function qcSourceText() {
-    if ($("qcSource").value === "json") {
-      try {
-        const p = JSON.parse($("jsonBox").value);
-        return (p.video_inputs || []).map(vi => (vi.voice || {}).input_text || "").join("\n\n").trim();
-      } catch (e) { return ""; }
-    }
-    return $("script").value.trim();
-  }
-
-  // Clamp scores, whitelist severities, fill in any parameter Gemini skipped, compute the gate.
-  function normalizeQC(res) {
-    const byId = new Map((res.parameters || []).map(p => [p && p.id, p]));
-    const params = QC_PARAMS.map(p => {
-      const r = byId.get(p.id) || {};
-      return {
-        id: p.id, name: p.name, weight: p.weight,
-        score: Math.round(clamp(r.score, 0, 100, 0)),
-        note: String(r.note || ""),
-        issues: (r.issues || []).map(i => ({
-          severity: ["critical", "major", "minor"].includes(i.severity) ? i.severity : "minor",
-          excerpt: String(i.excerpt || ""), issue: String(i.issue || ""), fix: String(i.fix || "")
-        }))
-      };
-    });
-    const issues = params.flatMap(p => p.issues);
-    const count = s => issues.filter(i => i.severity === s).length;
-    const overall = qcOverall(params);
-    return {
-      summary: String(res.summary || ""), params, overall,
-      topFixes: (res.top_fixes || []).map(String).filter(Boolean),
-      verdict: qcVerdict(overall, issues),
-      counts: { critical: count("critical"), major: count("major"), minor: count("minor") },
-      meta: { type: $("qcType").value, audience: $("qcAudience").value.trim(), source: $("qcSource").value }
-    };
-  }
-
-  function renderQC(q) {
-    $("qcScore").innerHTML = `${q.overall}<small>/100</small>`;
-    const badge = $("qcVerdictBadge");
-    badge.className = "verdict " + q.verdict.cls;
-    badge.textContent = q.verdict.label;
-    $("qcSummary").textContent = q.summary;
-    const barColor = s => s >= 85 ? "var(--ok)" : s >= 70 ? "var(--fixc)" : "var(--tally)";
-    $("qcParams").innerHTML = q.params.map(p => `
-      <div class="qc-param">
-        <div class="qc-row">
-          <b>${escapeHtml(p.name)} · ${p.weight}%</b>
-          <div class="qc-bar"><i style="width:${p.score}%;background:${barColor(p.score)}"></i></div>
-          <span class="n">${p.score}</span>
-        </div>
-        ${p.note ? `<div class="qc-note">${escapeHtml(p.note)}</div>` : ""}
-        ${p.issues.map(i => `
-          <div class="qc-issue"><span class="sev ${i.severity}">${i.severity}</span>
-            <div>${i.excerpt ? `<q>${escapeHtml(i.excerpt)}</q><br>` : ""}${escapeHtml(i.issue)}${i.fix ? `<br><span class="fx">fix: ${escapeHtml(i.fix)}</span>` : ""}</div>
-          </div>`).join("")}
-      </div>`).join("");
-    $("qcTop").innerHTML = q.topFixes.length
-      ? `<div class="eyebrow">Fix these first</div>` + q.topFixes.map((f, i) => `<div class="rep fix"><span>${i + 1}.</span>${escapeHtml(f)}</div>`).join("")
-      : "";
-    $("qcResults").style.display = "block";
-    $("btnQCReport").style.display = "inline-flex";
-    $("btnQCPdf").style.display = "inline-flex";
-  }
-
-  // Plain-text report for pasting into email / Slack / the client ticket.
-  function qcReportText(q) {
-    const L = [
-      `SCRIPT QC REPORT — ${new Date().toISOString().slice(0, 10)}`,
-      `Source: ${q.meta.source === "json" ? "generated prompt (spoken text)" : "raw script"} · Content type: ${q.meta.type}${q.meta.audience ? ` · Audience: ${q.meta.audience}` : ""}`,
-      `Overall: ${q.overall}/100 — ${q.verdict.label.toUpperCase()}`,
-      `Issues: ${q.counts.critical} critical · ${q.counts.major} major · ${q.counts.minor} minor`,
-      "", q.summary, ""
-    ];
-    q.params.forEach(p => {
-      L.push(`${p.name.toUpperCase()} — ${p.score}/100 (weight ${p.weight}%)`);
-      if (p.note) L.push(`  ${p.note}`);
-      p.issues.forEach(i => {
-        L.push(`  [${i.severity.toUpperCase()}] ${i.issue}`);
-        if (i.excerpt) L.push(`    excerpt: "${i.excerpt}"`);
-        if (i.fix) L.push(`    fix: ${i.fix}`);
-      });
-      L.push("");
-    });
-    if (q.topFixes.length) { L.push("FIX THESE FIRST:"); q.topFixes.forEach((f, i) => L.push(`  ${i + 1}. ${f}`)); }
-    return L.join("\n");
-  }
-
-  // Self-contained printable report: the browser's print dialog does the PDF (no libraries).
-  function qcReportHtml(q) {
-    const date = new Date().toISOString().slice(0, 10);
-    const vColor = { pass: "#256B45", revise: "#9A5B00", fail: "#E0392E" }[q.verdict.cls];
-    const sevColor = { critical: "#E0392E", major: "#9A5B00", minor: "#5C615E" };
-    const barColor = s => s >= 85 ? "#256B45" : s >= 70 ? "#9A5B00" : "#E0392E";
-    const params = q.params.map(p => `
-      <div class="param">
-        <div class="prow"><b>${escapeHtml(p.name)} · ${p.weight}%</b>
-          <span class="bar"><i style="width:${p.score}%;background:${barColor(p.score)}"></i></span>
-          <span class="n">${p.score}</span></div>
-        ${p.note ? `<p class="note">${escapeHtml(p.note)}</p>` : ""}
-        ${p.issues.map(i => `<div class="issue"><span class="sev" style="color:${sevColor[i.severity]};border-color:${sevColor[i.severity]}">${i.severity}</span>
-          <div>${i.excerpt ? `<em>&ldquo;${escapeHtml(i.excerpt)}&rdquo;</em><br>` : ""}${escapeHtml(i.issue)}${i.fix ? `<br><span class="fx">fix: ${escapeHtml(i.fix)}</span>` : ""}</div></div>`).join("")}
-      </div>`).join("");
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Script QC Report ${date}</title><style>
-      @page{margin:16mm}
-      *{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      body{font:12px/1.55 "Segoe UI",system-ui,sans-serif;color:#16181A;padding:24px;max-width:760px;margin:0 auto}
-      .mono{font-family:Consolas,ui-monospace,monospace}
-      header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #16181A;padding-bottom:10px;margin-bottom:14px}
-      h1{font-size:19px;letter-spacing:-.01em;text-transform:uppercase}
-      h1 span{color:#E0392E}
-      .meta{font-size:10.5px;color:#5C615E}
-      .headline{display:flex;align-items:center;gap:16px;background:#F6F6F4;border:1px solid #D6D8D3;border-radius:8px;padding:12px 16px;margin-bottom:14px}
-      .score{font-size:34px;font-weight:800;letter-spacing:-.03em}
-      .score small{font-size:12px;font-weight:600;color:#5C615E}
-      .verdict{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 11px;border-radius:999px;border:1.5px solid ${vColor};color:${vColor};flex:none}
-      .summary{flex:1;font-size:11.5px;color:#43474A}
-      .param{border-bottom:1px solid #E3E4E0;padding:9px 0;break-inside:avoid}
-      .prow{display:flex;align-items:center;gap:10px}
-      .prow b{font-size:10px;letter-spacing:.06em;text-transform:uppercase;flex:0 0 200px}
-      .bar{flex:1;height:6px;background:#E3E4E0;border-radius:3px;overflow:hidden;display:block}
-      .bar i{display:block;height:100%;border-radius:3px}
-      .n{font-weight:700;flex:0 0 3ch;text-align:right}
-      .note{font-size:10.5px;color:#5C615E;margin:4px 0 0 210px}
-      .issue{display:flex;gap:9px;font-size:10.5px;margin:6px 0 0 210px;break-inside:avoid}
-      .issue em{color:#5C615E}
-      .sev{font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid;flex:none;align-self:flex-start;margin-top:2px}
-      .fx{color:#256B45}
-      h2{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5C615E;margin:16px 0 6px}
-      ol{padding-left:18px;font-size:11.5px}
-      footer{margin-top:20px;padding-top:8px;border-top:1px solid #D6D8D3;font-size:9.5px;color:#5C615E}
-    </style></head><body onload="setTimeout(print,200)">
-      <header><h1>Prompt<span>·</span>Desk — Script QC Report</h1><div class="meta mono">${date}</div></header>
-      <div class="meta mono" style="margin-bottom:12px">Source: ${q.meta.source === "json" ? "generated prompt (spoken text)" : "raw script"} &nbsp;·&nbsp; Content type: ${escapeHtml(q.meta.type)}${q.meta.audience ? ` &nbsp;·&nbsp; Audience: ${escapeHtml(q.meta.audience)}` : ""} &nbsp;·&nbsp; Issues: ${q.counts.critical} critical / ${q.counts.major} major / ${q.counts.minor} minor</div>
-      <div class="headline"><div class="score">${q.overall}<small>/100</small></div><span class="verdict">${escapeHtml(q.verdict.label)}</span><p class="summary">${escapeHtml(q.summary)}</p></div>
-      ${params}
-      ${q.topFixes.length ? `<h2>Fix these first</h2><ol>${q.topFixes.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ol>` : ""}
-      <footer>Generated by Prompt·Desk quality control · 10-parameter agency rubric, weighted scoring · verdict gate: any critical issue rejects regardless of score</footer>
-    </body></html>`;
-  }
-
-  async function runQC() {
-    const text = qcSourceText();
-    if (!text) return setStatus("qcStatus", "err", $("qcSource").value === "json"
-      ? "No generated prompt to check — generate one in Scene 03 first, or switch the source to Raw script."
-      : "Paste a script in Scene 01 first.");
-    if (!$("gemKey").value.trim()) return setStatus("qcStatus", "err", "Add your Gemini API key in Setup.");
-    $("btnQC").disabled = true;
-    $("qcResults").style.display = "none";
-    $("btnQCReport").style.display = "none";
-    $("btnQCPdf").style.display = "none";
-    setStatus("qcStatus", "busy", "QC in progress — auditing against the 10-point agency rubric…");
-    try {
-      const rubric = QC_PARAMS.map(p => `- id "${p.id}" — ${p.name} (weight ${p.weight}%): ${p.desc}`).join("\n");
-      const userText = `RUBRIC:\n${rubric}\n\nCONTEXT:\n- Content type: ${$("qcType").value}\n- Target audience: ${$("qcAudience").value.trim() || "general audience"}\n- Brand & style guidelines: ${$("qcGuide").value.trim() || "none provided"}\n- Delivery format: AI-avatar (HeyGen) text-to-speech video\n\nSCRIPT TO AUDIT:\n"""\n${text}\n"""`;
-      lastQC = normalizeQC(await gemini(userText, QC_PROMPT, QC_SCHEMA, 0.2));
-      renderQC(lastQC);
-      const c = lastQC.counts;
-      setStatus("qcStatus", lastQC.verdict.cls === "pass" ? "ok" : "err",
-        `${lastQC.overall}/100 — ${lastQC.verdict.label}. ${c.critical} critical · ${c.major} major · ${c.minor} minor.`);
-    } catch (e) {
-      setStatus("qcStatus", "err", e.message);
-    } finally { $("btnQC").disabled = false; }
-  }
 
   // ----- wire up -----
   window.addEventListener("DOMContentLoaded", () => {
@@ -819,20 +569,7 @@ Report every parameter in the rubric exactly once, using its exact id. Also writ
     $("voSel").addEventListener("change", showVoicePreview);
     $("btnGen").addEventListener("click", generatePrompt);
     $("btnRender").addEventListener("click", renderVideo);
-    $("btnQC").addEventListener("click", runQC);
-    $("btnQCReport").addEventListener("click", async () => {
-      if (!lastQC) return;
-      await navigator.clipboard.writeText(qcReportText(lastQC));
-      setStatus("qcStatus", "ok", "QC report copied — paste it into email, Slack, or the client ticket.");
-    });
-    $("btnQCPdf").addEventListener("click", () => {
-      if (!lastQC) return;
-      const w = window.open("", "_blank");
-      if (!w) return setStatus("qcStatus", "err", "Pop-up blocked — allow pop-ups for this page to export the PDF.");
-      w.document.write(qcReportHtml(lastQC));
-      w.document.close();
-      setStatus("qcStatus", "ok", "Report opened — in the print dialog choose “Save as PDF”.");
-    });
+
 
     $("btnCopy").addEventListener("click", async () => {
       await navigator.clipboard.writeText($("jsonBox").value);
